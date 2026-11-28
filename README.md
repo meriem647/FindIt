@@ -57,3 +57,4 @@ Selon la configuration de Jenkins et du plugin GitHub, il peut être nécessaire
 Les annonces sont stockées uniquement dans le navigateur local. Elles ne sont pas synchronisées entre utilisateurs ni entre appareils. Pas d'authentification ni de base de données dans cette version.
 Test of the PR pipeline.
 Second test of the PR pipeline.
+third test of the PR pipeline.
