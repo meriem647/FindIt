@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FindIt, l'application campus pour retrouver les objets perdus et trouvés.">
+  <title>FindIt — Objets perdus & trouvés</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/storage.js" defer></script>
+  <script src="js/validation.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#accueil" aria-label="FindIt, accueil"><span class="brand-mark">F</span><span>FindIt</span></a>
+    <nav aria-label="Navigation principale"><a href="#annonces">Annonces</a><a href="#ajouter">Publier</a></nav>
+    <span class="campus-label">Campus · Communauté étudiante</span>
+  </header>
+
+  <main id="accueil">
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="status-dot"></span> LA COMMUNAUTÉ S'ENTRAIDE</span>
+        <h1>Perdu quelque chose ?<br><span>Retrouvons-le ensemble.</span></h1>
+        <p>Le point de rencontre des objets perdus et trouvés sur le campus.</p>
+        <a class="button button-primary" href="#ajouter">+ Publier une annonce</a>
+      </div>
+      <div class="hero-art" aria-hidden="true"><div class="art-circle circle-one"></div><div class="art-circle circle-two"></div><div class="art-card"><span class="art-emoji">🔑</span><span class="art-lines"></span><span class="art-lines short"></span><span class="art-tag">Objet retrouvé</span></div><span class="floating-emoji emoji-one">🎒</span><span class="floating-emoji emoji-two">🎧</span><span class="floating-emoji emoji-three">📚</span></div>
+    </section>
+
+    <section class="stats" aria-label="Résumé des annonces">
+      <div class="stat-card"><span class="stat-icon">📌</span><div><strong id="total-count">0</strong><span>Annonces au total</span></div></div>
+      <div class="stat-card"><span class="stat-icon">🔎</span><div><strong id="lost-count">0</strong><span>Objets perdus</span></div></div>
+      <div class="stat-card"><span class="stat-icon">✨</span><div><strong id="found-count">0</strong><span>Objets trouvés</span></div></div>
+    </section>
+
+    <section class="content-section" id="annonces">
+      <div class="section-heading"><div><span class="eyebrow">LE TABLEAU DU CAMPUS</span><h2>Les annonces récentes</h2><p>Explore les annonces et aide un objet à retrouver son propriétaire.</p></div><button id="show-form-button" class="button button-primary" type="button">+ Nouvelle annonce</button></div>
+      <div class="filters">
+        <label class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="Rechercher un objet, un lieu…" aria-label="Rechercher une annonce"></label>
+        <label class="sr-only" for="type-filter">Type d'annonce</label><select id="type-filter"><option value="all">Tous les types</option><option value="lost">Objets perdus</option><option value="found">Objets trouvés</option></select>
+        <label class="sr-only" for="category-filter">Catégorie</label><select id="category-filter"><option value="all">Toutes les catégories</option><option>Électronique</option><option>Clés</option><option>Sacs</option><option>Documents</option><option>Vêtements</option><option>Accessoires</option><option>Autre</option></select>
+        <label class="sr-only" for="status-filter">Statut</label><select id="status-filter"><option value="all">Tous les statuts</option><option value="lost">Perdu</option><option value="found">Trouvé</option><option value="retrieved">Récupéré</option></select>
+      </div>
+      <div id="announcement-list" class="announcement-grid" aria-live="polite"></div>
+      <div id="empty-state" class="empty-state" hidden><span>🧭</span><h3>Aucune annonce trouvée</h3><p>Essaie un autre filtre ou publie la première annonce.</p><button class="button button-secondary" id="empty-add-button" type="button">Créer une annonce</button></div>
+    </section>
+
+    <section id="ajouter" class="form-section">
+      <div class="form-intro"><span class="eyebrow">UN PETIT GESTE QUI COMPTE</span><h2>Publier une annonce</h2><p>Donne assez de détails pour aider la communauté à identifier l'objet.</p><div class="tip-card"><span>💡</span><p><strong>Petit conseil</strong><br>Indique le lieu et la date où l'objet a été perdu ou trouvé.</p></div></div>
+      <form id="announcement-form" class="announcement-form" novalidate>
+        <input id="announcement-id" type="hidden">
+        <div class="form-title-row"><h3 id="form-heading">Nouvelle annonce</h3><span class="required-note">* Champs obligatoires</span></div>
+        <div id="form-message" class="form-message" role="alert" hidden></div>
+        <div class="field"><label for="title">Nom de l'objet *</label><input id="title" name="title" maxlength="70" required placeholder="Ex. : Écouteurs sans fil"><small>70 caractères maximum.</small></div>
+        <div class="field-row"><div class="field"><label for="type">Type d'annonce *</label><select id="type" name="type" required><option value="lost">J'ai perdu cet objet</option><option value="found">J'ai trouvé cet objet</option></select></div><div class="field"><label for="category">Catégorie *</label><select id="category" name="category" required><option value="">Choisir une catégorie</option><option>Électronique</option><option>Clés</option><option>Sacs</option><option>Documents</option><option>Vêtements</option><option>Accessoires</option><option>Autre</option></select></div></div>
+        <div class="field"><label for="description">Description *</label><textarea id="description" name="description" rows="3" maxlength="500" required placeholder="Couleur, marque, détails distinctifs…"></textarea><small>500 caractères maximum.</small></div>
+        <div class="field-row"><div class="field"><label for="location">Lieu *</label><input id="location" name="location" maxlength="100" required placeholder="Ex. : Bibliothèque, salle B12"></div><div class="field"><label for="date">Date *</label><input id="date" name="date" type="date" required></div></div>
+        <div class="field"><label for="contact">Contact (facultatif)</label><input id="contact" name="contact" maxlength="100" placeholder="E-mail étudiant ou autre moyen de contact"><small>Évite de publier des informations personnelles sensibles.</small></div>
+        <div class="form-actions"><button id="cancel-edit-button" class="button button-secondary" type="button" hidden>Annuler</button><button class="button button-primary" id="submit-button" type="submit">Publier l'annonce</button></div>
+      </form>
+    </section>
+  </main>
+
+  <footer><a class="brand footer-brand" href="#accueil"><span class="brand-mark">F</span><span>FindIt</span></a><p>Une communauté plus solidaire, un objet à la fois.</p><span class="footer-note">Projet pédagogique · Version 1.0</span></footer>
+</body>
+</html>
