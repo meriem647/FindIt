@@ -1,0 +1,100 @@
+// Pipeline 3: Versioned build on tag vX.Y.Z
+pipeline {
+    agent any
+    options {
+        timestamps()
+        skipDefaultCheckout(true)
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+    environment {
+        IMAGE_NAME = 'findit-app'
+        PREFIX     = 'findit-release'
+        PORT_125   = '8131'
+        PORT_127   = '8132'
+        VERSION    = "${env.TAG_NAME ?: 'manual'}"
+    }
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+                bat 'git log -1 --oneline'
+            }
+        }
+        stage('Setup') {
+            steps {
+                bat 'docker --version'
+                bat 'if not exist reports mkdir reports'
+                bat(script: 'docker rm -f %PREFIX%-125 %PREFIX%-127', returnStatus: true)
+            }
+        }
+        stage('Build') {
+            parallel {
+                stage('Build nginx 1.25') {
+                    steps {
+                        bat 'docker build --build-arg NGINX_VERSION=1.25-alpine -t %IMAGE_NAME%:%BUILD_NUMBER%-nginx125 .'
+                    }
+                }
+                stage('Build nginx 1.27') {
+                    steps {
+                        bat 'docker build --build-arg NGINX_VERSION=1.27-alpine -t %IMAGE_NAME%:%BUILD_NUMBER%-nginx127 .'
+                    }
+                }
+            }
+        }
+        stage('Run (Docker)') {
+            parallel {
+                stage('Run nginx 1.25') {
+                    steps {
+                        bat 'docker run -d --name %PREFIX%-125 -p %PORT_125%:80 %IMAGE_NAME%:%BUILD_NUMBER%-nginx125'
+                        sleep time: 5, unit: 'SECONDS'
+                    }
+                }
+                stage('Run nginx 1.27') {
+                    steps {
+                        bat 'docker run -d --name %PREFIX%-127 -p %PORT_127%:80 %IMAGE_NAME%:%BUILD_NUMBER%-nginx127'
+                        sleep time: 5, unit: 'SECONDS'
+                    }
+                }
+            }
+        }
+        stage('Smoke Test') {
+            parallel {
+                stage('Smoke nginx 1.25') {
+                    steps {
+                        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                            bat 'set "BASE_URL=http://127.0.0.1:%PORT_125%" && set "RESULTS=reports/smoke-nginx125.txt" && sh tests/smoke-test.sh'
+                        }
+                    }
+                }
+                stage('Smoke nginx 1.27') {
+                    steps {
+                        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                            bat 'set "BASE_URL=http://127.0.0.1:%PORT_127%" && set "RESULTS=reports/smoke-nginx127.txt" && sh tests/smoke-test.sh'
+                        }
+                    }
+                }
+            }
+        }
+        stage('Archive Artifacts') {
+            steps {
+                writeFile file: 'reports/build-report.txt', text: "Pipeline: ${env.JOB_NAME}\nBuild number: ${env.BUILD_NUMBER}\nBranch: ${env.BRANCH_NAME ?: 'n/a'}\nTag: ${env.TAG_NAME ?: 'none'}\n"
+                bat 'git rev-parse HEAD > reports/git-commit.txt'
+                bat(script: 'docker logs %PREFIX%-125 > reports/container-nginx125.log 2>&1', returnStatus: true)
+                bat(script: 'docker logs %PREFIX%-127 > reports/container-nginx127.log 2>&1', returnStatus: true)
+                bat 'docker tag %IMAGE_NAME%:%BUILD_NUMBER%-nginx127 %IMAGE_NAME%:%VERSION%'
+                bat 'docker save %IMAGE_NAME%:%VERSION% -o reports/findit-app-%VERSION%.tar'
+                archiveArtifacts artifacts: 'reports/*', fingerprint: true
+            }
+        }
+        stage('Cleanup') {
+            steps {
+                bat(script: 'docker rm -f %PREFIX%-125 %PREFIX%-127', returnStatus: true)
+            }
+        }
+    }
+    post {
+        always  { bat(script: 'docker rm -f %PREFIX%-125 %PREFIX%-127', returnStatus: true) }
+        success { echo 'FindIt: pipeline PASSED.' }
+        failure { echo 'FindIt: pipeline FAILED. Check the stage results and the archived smoke results.' }
+    }
+}
