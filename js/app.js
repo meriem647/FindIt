@@ -46,16 +46,38 @@
     document.querySelector('#found-count').textContent = announcements.filter(item => item.status === 'found').length;
   }
 
+  
+  function normalizeText(text) {
+    return String(text || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLocaleLowerCase('fr')
+      .trim();
+  }
+
   function getFilteredAnnouncements() {
-    const query = searchInput.value.trim().toLocaleLowerCase('fr');
+    const query = normalizeText(searchInput.value);
+    const searchWords = query.split(/\s+/).filter(Boolean);
+
     return announcements.filter(item => {
-      const searchable = [item.title, item.description, item.location, item.category].join(' ').toLocaleLowerCase('fr');
-      return (!query || searchable.includes(query))
+      const searchable = normalizeText([
+        item.title,
+        item.description,
+        item.location,
+        item.category
+      ].join(' '));
+
+      const matchesSearch = searchWords.every(word =>
+        searchable.includes(word)
+      );
+
+      return matchesSearch
         && (typeFilter.value === 'all' || item.type === typeFilter.value)
         && (categoryFilter.value === 'all' || item.category === categoryFilter.value)
         && (statusFilter.value === 'all' || item.status === statusFilter.value);
     }).sort((a, b) => b.createdAt - a.createdAt);
   }
+
 
   function createActionButton(label, title, className, handler) {
     const button = makeElement('button', 'icon-button ' + (className || ''), label);
